@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>逐词听校 · Lyric Motion Lab</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#171b19;--paper:#f8f6ef;--muted:#565e57;--blue:#1739bb;--green:#00644e;--rust:#ad301b}
+body{max-width:1100px;margin:auto;background:var(--paper);color:var(--ink);padding:28px 4vw 58px;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+header,.row,nav,footer{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+header{border-bottom:3px solid;margin-bottom:18px;padding-bottom:12px}
+h1,h2,h3,p{margin:0}
+h1{font-size:25px;letter-spacing:-.04em}
+h2{font:850 clamp(32px,6vw,66px)/1.1 system-ui,sans-serif;letter-spacing:-.025em;overflow-wrap:anywhere}
+small,p,footer,label{font-size:14px;color:var(--muted)}
+label{display:block}input{font:inherit;max-width:100%;accent-color:var(--blue)}
+input[type=file]{display:block;margin-top:6px;width:100%}
+input[type=number]{width:100px;border:1px solid #878881;border-radius:4px;padding:7px;background:white}
+button,::file-selector-button{font:600 14px/1.4 system-ui,sans-serif;padding:9px 13px;background:white;border:1px solid #a9aca0;color:var(--ink);border-radius:5px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--blue);color:var(--blue)}
+button:focus-visible,input:focus-visible{outline:3px solid #ef752c;outline-offset:2px}
+button.primary,button.primary:hover{background:var(--blue);border-color:var(--blue);color:white}
+button.ink,button.ink:hover{background:var(--green);border-color:var(--green);color:white}
+button:disabled{opacity:.45;cursor:default}
+.inputs{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.inputs label{min-width:0}
+#status{margin:12px 0;color:var(--green);font-weight:600}
+#status.err{color:var(--rust)}
+section{border-top:1px solid #b9b9b0;padding:18px 0}
+#phrase{white-space:pre-line;overflow-wrap:anywhere;max-width:65%;color:#373e38}
+canvas{display:block;width:100%;height:160px;cursor:crosshair;background:#e6eae2;touch-action:pan-y;margin:14px 0 8px}
+#scrub{width:100%;margin:0 0 12px}
+#clock,#count,#cue{font:600 14px/1.55 ui-monospace,monospace}
+#clock{color:var(--blue)}
+nav{justify-content:flex-start;margin:10px 0 14px;gap:7px}
+#strip{display:flex;flex-wrap:wrap;gap:6px;max-height:200px;overflow:auto;padding:6px}
+#strip button{padding:6px 11px;border-radius:4px;max-width:100%;overflow-wrap:anywhere}
+#strip .marked{color:var(--green);background:#e1efe3;border-color:#74ac93}
+#strip button[aria-current=true]{background:#1e231e;color:white;border-color:#1e231e}
+footer{padding-top:16px;border-top:1px solid #b9b9b0}
+@media(max-width:640px){.inputs{grid-template-columns:1fr}body{padding-top:18px}#phrase{max-width:100%}canvas{height:128px}button{padding:9px 11px}}
+</style>
+<header><h1>Lyric Motion Lab　逐词听校</h1><small>本地文件 · 原始采样坐标</small></header>
+<div class="inputs">
+<label>① 同时选中 project.json、lines.csv 与 words.csv<input type="file" multiple id="tables" accept=".json,.csv"></label>
+<label>② 选中 source 文件夹里的 master.wav<input type="file" id="wav" accept=".wav,audio/wav"></label>
+</div>
+<div class="row"><button id="open">核对并载入</button><p id="status" role="status">只在浏览器中处理。请保留原始表格。</p></div>
+<main id="board" hidden>
+<section>
+<div class="row"><span id="cue"></span><span id="count"></span></div>
+<div class="row"><h2 id="word"></h2><p id="phrase"></p></div>
+<canvas id="wave" aria-label="原音波形，橙色竖线是发声候选采样。可点击波形或调整下方滑杆。"></canvas>
+<input type="range" id="scrub" min="0" step="1" aria-label="发声采样位置">
+<div class="row"><span id="clock"></span><small id="window"></small></div>
+<nav aria-label="试听和定位">
+<button id="play" class="primary">试听</button><button id="slow">半速听</button>
+<button id="back">−1 帧</button><button id="next">+1 帧</button>
+<button id="earlier">−5 ms</button><button id="later">+5 ms</button>
+<button id="zoom">放大波形</button>
+</nav>
+<p>点波形找到发声处。空格试听，方向键微调一帧。慢放只作用于试听。切词会放弃尚未确认的定位。</p>
+</section>
+<section>
+<div class="row">
+<label>落墨偏移（帧） <input id="bias" type="number" step="1" value="0"></label>
+<label>重音结束帧（不含） <input id="end" type="number" step="1"></label>
+<button id="apply" class="ink">确认并看下一个</button>
+<button id="undo">撤回上次确认</button>
+</div>
+<p>落墨帧由发声采样换算后加上偏移。结束帧独立保留，越出句子时请手动复核。</p>
+<nav><button id="prevWord">上一词</button><button id="nextWord">下一词</button><button id="first">下一个未听校</button></nav>
+<div id="strip"></div>
+</section>
+<footer><button id="save" class="primary">另存 words.review.csv</button><span>导出后在项目副本中核对词序和句子窗口，再运行 mv.py check。</span></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const message=(s,err=false)=>{$('status').textContent=s;$('status').className=err?'err':''};
+const ensure=(ok,s)=>{if(!ok)throw Error(s)};
+let buffer,words,lines,keys,sr,den,num,index=0,cursor=0,left=0,right=0,zoom=0;
+let audio,source,marker,started,previewAt,speed,undo=[],dirty=false;
+function csv(raw){
+  const rows=[];let row=[],field='',quoted=false;
+  const text=raw.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n')+'\n';
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(ch==='"'){
+      if(quoted&&text[i+1]==='"'){field+='"';i++}
+      else quoted=!quoted;
+    }else if(!quoted && (ch===','||ch==='\n')){
+      row.push(field);field='';
+      if(ch==='\n'){if(row.some(p=>p.length))rows.push(row);row=[]}
+    }else field+=ch;
+  }
+  const header=rows.shift();
+  ensure(!quoted&&header?.length&&rows.length&&rows.every(r=>r.length===header.length),'请检查 CSV 引号、表头和空表。');
+  return rows.map(r=>Object.fromEntries(header.map((h,i)=>[h,r[i]])));
+}
+function quote(v){return '"'+String(v).replaceAll('"','""')+'"'}
+function nearest(n,d){
+  const q=Math.floor(n/d),r=n-q*d;
+  return q+Number(2*r>d || (2*r===d && q%2===1));
+}
+function atFrame(s){return nearest(s*num,sr*den)}
+function atSample(f){return nearest(f*sr*den,num)}
+function clamp(s){return Math.max(0,Math.min(buffer.length-1,Math.round(s)))}
+function guard(action){
+  return async()=>{try{await action()}catch(e){message(e.message,true)}}
+}
+$('open').onclick=guard(async()=>{
+  if(dirty && !confirm('还有未导出的确认，确定重新载入吗？'))return;
+  const files=[...$('tables').files];
+  const find=async n=>{
+    const f=files.find(s=>s.name===n);
+    ensure(f,'请选择 '+n);
+    return await f.text();
+  };
+  const m=JSON.parse(await find('project.json'));
+  const w=csv(await find('words.csv')),l=csv(await find('lines.csv'));
+  const wav=$('wav').files[0];
+  ensure(m.audio&&wav&&m.audio.rate>0,'请先用 mv.py new --wav 建立有声项目。');
+  const [a,b=1]=String(m.fps).split('/').map(Number);
+  ensure(Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>0&&b>0&&Number.isSafeInteger(m.audio.samples*a),'请使用工程生成的有理帧率。');
+  ensure(w.every(t=>l.some(row=>row.line_id===t.line_id)&&t.token&&t.word_id&&Number.isInteger(+t.ink_f)&&Number.isInteger(+t.off_f)),'请检查词表和行号。');
+  message('正在核对 WAV 与采样率…');
+  const raw=await wav.arrayBuffer();
+  const digest=await crypto.subtle.digest('SHA-256',raw);
+  const hex=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
+  ensure(hex===m.audio.sha256,'文件与项目中的母带哈希不同，请重新选取。');
+  const decoder=new OfflineAudioContext(m.audio.channels,1,m.audio.rate);
+  const decoded=await decoder.decodeAudioData(raw);
+  ensure(decoded.length===m.audio.samples&&decoded.sampleRate===m.audio.rate,'解码后的采样不匹配。');
+  stop();buffer=decoded;words=w;lines=new Map(l.map(row=>[row.line_id,row]));keys=Object.keys(w[0]);
+  num=a;den=b;sr=buffer.sampleRate;undo=[];dirty=false;
+  $('board').hidden=false;$('scrub').max=buffer.length-1;
+  $('strip').replaceChildren(...words.map((item,i)=>{
+    const el=document.createElement('button');el.textContent=item.token;
+    el.title=item.word_id;el.onclick=()=>choose(i);return el;
+  }));
+  message('母带一致 · '+sr+' Hz · '+buffer.length+' 个采样 / 声道');
+  choose(Math.max(0,words.findIndex(v=>!v.start_sample)));
+});
+function choose(i){
+  stop();index=i;
+  const w=words[index],l=lines.get(w.line_id);
+  cursor=clamp(w.start_sample===''?atSample(+w.ink_f):Number(w.start_sample));
+  $('word').textContent=w.token;$('phrase').textContent=l.text;
+  $('cue').textContent=w.word_id+'   /   '+w.line_id+'    ['+l.in_f+', '+l.out_f+')';
+  $('bias').value=w.offset_f||'0';$('end').value=w.off_f;
+  $('end').min=Number(l.in_f)+1;$('end').max=l.out_f;
+  $('count').textContent=words.filter(t=>t.start_sample!=='').length+' / '+words.length+' 已标记';
+  Array.from($('strip').children).forEach((el,k)=>{
+    el.className=words[k].start_sample!==''?'marked':'';
+    el.setAttribute('aria-current',String(k===index));
+  });
+  const el=$('strip').children[index];
+  if(el.offsetTop-$('strip').offsetTop<$('strip').scrollTop||el.offsetTop+el.offsetHeight>$('strip').offsetTop+$('strip').scrollTop+$('strip').clientHeight)
+    $('strip').scrollTop=el.offsetTop-$('strip').offsetTop;
+  $('prevWord').disabled=!index;$('nextWord').disabled=index+1===words.length;
+  $('undo').disabled=!undo.length;
+  locate(cursor,true);
+}
+function locate(sample,recenter=false){
+  stop();cursor=clamp(sample);
+  if(recenter||cursor<left||cursor>=right){
+    const n=Math.min(Math.round((zoom ? .48 : 2.4)*sr),buffer.length);
+    left=Math.max(0,Math.min(buffer.length-n,cursor-Math.floor(n*.42)));right=left+n;
+  }
+  $('scrub').value=cursor;
+  paint();
+}
+function paint(playhead=null){
+  if(!buffer)return;
+  const c=$('wave'),ctx=c.getContext('2d');
+  const width=c.width=Math.round(c.clientWidth*devicePixelRatio),height=c.height=Math.round(c.clientHeight*devicePixelRatio);
+  const span=right-left;
+  ctx.fillStyle='#1f5149';
+  const channels=Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i));
+  for(let x=0;x<width;x++){
+    const a=left+Math.floor(x*span/width);
+    const z=Math.min(right,Math.max(a+1,left+Math.floor((x+1)*span/width)));
+    let peak=0;
+    for(const ch of channels)for(let k=a;k<z;k++)peak=Math.max(peak,Math.abs(ch[k]));
+    const h=Math.max(1,Math.sqrt(peak)*height*.93);
+    ctx.fillRect(x,(height-h)/2,1,h);
+  }
+  const mark=(s,color,size)=>{
+    ctx.fillStyle=color;ctx.fillRect(Math.floor((s-left)*width/span),0,size*devicePixelRatio,height);
+  };
+  if(playhead!==null)mark(playhead,'#1739bb',1);
+  mark(cursor,'#f45118',2);
+  $('clock').textContent=(cursor/sr).toFixed(4)+' s    ·    '+cursor+' smp    ·    F'+(atFrame(cursor)+Number($('bias').value));
+  $('window').textContent=(left/sr).toFixed(3)+' – '+(right/sr).toFixed(3)+' s';
+}
+function stop(){
+  if(source){source.onended=null;try{source.stop()}catch{}source.disconnect();source=null}
+  cancelAnimationFrame(marker);
+}
+async function play(rate){
+  stop();
+  if(!audio)audio=new AudioContext();
+  await audio.resume();
+  source=audio.createBufferSource();source.buffer=buffer;
+  source.playbackRate.value=rate;source.connect(audio.destination);
+  previewAt=Math.max(0,cursor-Math.round(sr*.28));speed=rate;
+  started=audio.currentTime+.02;
+  source.onended=()=>{stop();paint()};
+  const duration=(Math.min(buffer.length,cursor+Math.round(sr*.7))-previewAt)/sr;
+  source.start(started,previewAt/sr,duration);
+  function tick(){
+    if(!source)return;
+    paint(previewAt+(audio.currentTime-started)*speed*sr);marker=requestAnimationFrame(tick);
+  }
+  tick();
+}
+function move(frameCount){
+  locate(cursor+Math.round(frameCount*sr*den/num));
+}
+$('back').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+$('earlier').onclick=()=>locate(cursor-.005*sr);$('later').onclick=()=>locate(cursor+.005*sr);
+$('wave').onclick=e=>locate(left+e.offsetX*(right-left)/$('wave').clientWidth);
+$('scrub').oninput=e=>locate(Number(e.target.value));
+$('bias').oninput=()=>paint();
+$('zoom').onclick=()=>{zoom=1-zoom;$('zoom').textContent=zoom?'缩小波形':'放大波形';locate(cursor,true)};
+$('play').onclick=guard(()=>play(1));$('slow').onclick=guard(()=>play(.5));
+$('prevWord').onclick=()=>choose(index-1);$('nextWord').onclick=()=>choose(index+1);
+$('first').onclick=()=>{
+  for(let k=1;k<=words.length;k++){
+    const j=(index+k)%words.length;
+    if(words[j].start_sample===''){choose(j);return}
+  }
+  message('每个词都有标记。请再跟完整人声核对一次。');
+};
+$('apply').onclick=guard(()=>{
+  const word=words[index],line=lines.get(word.line_id),bias=$('bias').valueAsNumber,end=$('end').valueAsNumber;
+  const start=atFrame(cursor)+bias;
+  ensure(Number.isInteger(bias)&&Number.isInteger(end),'偏移和结束帧都应为整数。');
+  ensure(start>=+line.in_f&&start<end&&end<=+line.out_f,'请复核发声位置、偏移和结束帧，当前重音窗口越界或长度为零。');
+  undo.push([index,{...word}]);
+  Object.assign(word,{start_sample:String(cursor),ink_f:String(start),off_f:String(end),offset_f:String(bias)});
+  dirty=true;message('已标记 '+word.word_id+' · F'+start+'，尚未另存。');
+  choose(Math.min(words.length-1,index+1));
+});
+$('undo').onclick=()=>{
+  const [i,word]=undo.pop();words[i]=word;dirty=true;choose(i);message('已撤回 '+word.word_id+' 的上次确认。');
+};
+$('save').onclick=guard(()=>{
+  const last=new Map();
+  for(const w of words){
+    ensure(!last.has(w.line_id)||last.get(w.line_id)<=+w.ink_f,'同句入点顺序颠倒，请检查 '+w.word_id);
+    last.set(w.line_id,+w.ink_f);
+  }
+  const text=[keys,...words.map(row=>keys.map(k=>row[k]))].map(row=>row.map(quote).join(',')).join('\r\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\uFEFF'+text+'\r\n'],{type:'text/csv;charset=utf-8'}));
+  a.download='words.review.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3500);
+  dirty=false;message('已请求下载 · '+words.filter(t=>!t.start_sample).length+' 个词尚无发声采样。');
+});
+addEventListener('resize',()=>paint());
+addEventListener('keydown',e=>{
+  if(!buffer||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea'))return;
+  if(e.code==='Space'){e.preventDefault();if(source){stop();paint()}else $('play').click()}
+  else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1)}
+});
+addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+</script>
+</html>

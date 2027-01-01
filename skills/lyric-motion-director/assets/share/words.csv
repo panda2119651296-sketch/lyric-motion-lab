@@ -1,0 +1,6 @@
+word_id,line_id,token,start_sample,ink_f,off_f,offset_f
+W01,L01,ONE,,0,32,0
+W02,L01,EACH,,32,108,0
+W03,L02,YOUR,,117,124,0
+W04,L02,TURN,,124,188,0
+W05,L03,SHARE,,188,240,0

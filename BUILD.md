@@ -23,6 +23,12 @@ node tools/build.mjs
 
 The bundler inlines the stylesheet and scripts in order. The resulting HTML draws its own frames. Tests cover timing, the hinges, gaze, ribbon closure, arc length and the two forks.
 
+## 三维练习测试 · Workshop tests
+
+在仓库根目录运行 python -B tests/test_director.py。需要 Python 3.11+。测试只用临时合成的单脉冲检查采样时钟，缺少 FFmpeg 时编码测试会标记为跳过。[完整制作课](WORKSHOP.md)
+
+Run python -B tests/test_director.py with Python 3.11+. The audio tests use a temporary impulse. The encoding test skips when FFmpeg or ffprobe is unavailable.
+
 ## 重新导出短片与动图 · Render from code
 
 仅制作发布附件时需要本节。安装 Google Chrome，将带有 libx264 编码器的 FFmpeg 放入 PATH。额外安装的 Playwright 仅供离线渲染脚本调用本机 Chrome。请为临时 PNG 预留约 3 GB 空间。

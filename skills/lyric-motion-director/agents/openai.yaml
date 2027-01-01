@@ -1,0 +1,4 @@
+interface:
+  display_name: "歌词动效 MV 导演"
+  short_description: "为歌词动效短片逐词听校、设计镜头、制作对照试镜并按帧验收交付"
+  default_prompt: "请用 $lyric-motion-director 根据我的母带与歌词，设计最值得先拍的镜头并制作一组同时间轴对照试镜。"

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>原速与逐帧审片 · Lyric Motion Lab</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light}
+body{margin:0 auto;padding:18px clamp(14px,3vw,36px);max-width:1250px;background:#f8f6ef;color:#191c1c;font:15px/1.6 system-ui,sans-serif}
+header,.bar,.seek,.meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:2px solid;padding:0 0 12px;margin-bottom:14px}
+h1{font-size:clamp(16px,3vw,23px);margin:0;letter-spacing:-.045em}
+small,p{color:#515856}
+video{width:100%;height:auto;max-height:64vh;display:block;background:#101314;object-fit:contain;margin-bottom:12px;cursor:pointer}
+.meta{justify-content:space-between;font-weight:650;margin:10px 0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;padding:7px 13px;border-radius:5px;border:1px solid #a9aca2;background:white;font-size:14px;font-weight:600}
+button:hover{border-color:#223ec0}
+button[aria-pressed=true]{background:#1738b8;color:white;border-color:#1738b8}
+button:focus-visible,input:focus-visible{outline:3px solid #da4812;outline-offset:2px}
+#play{background:#161c18;color:white;border-color:#161c18;min-width:74px}
+input[type=number]{width:86px;padding:6px 8px;border-radius:4px;border:1px solid #a9aca2}
+.seek{margin:12px 0}
+input[type=range]{flex:1;min-width:124px;accent-color:#1738b8}
+output,#range{font:600 14px/1.4 ui-monospace,monospace}
+output{color:#1738b8}
+p{font-size:14px}
+</style>
+<header><h1>Lyric Motion Lab　审片</h1><span id="range"></span></header>
+<div class="meta"><span id="layout"></span><output id="time"></output></div>
+<video id="film" playsinline preload="auto" controls></video>
+<div class="seek">
+  <input type="range" id="scrub" aria-label="按全局帧定位" step="1">
+  <label>F <input type="number" id="number" aria-label="全局帧号" step="1"></label>
+  <button id="go">跳转</button>
+</div>
+<div class="bar">
+  <button id="play">播放</button><button id="prev">← 一帧</button><button id="next">一帧 →</button>
+  <button id="x1">1×</button><button id="x2">½×</button><button id="x4">¼×</button>
+  <button id="loop">循环</button><button id="mute">静音</button><button id="full">全屏</button>
+</div>
+<p id="help">先原速看动作，再慢放查接触。空格播放或暂停，方向键逐帧。局部片循环到起点会跳回原姿势。精确验收请同时查原始 PNG。</p>
+<script>
+'use strict';
+// Replaced with a local URL and numeric metadata by film.py.
+const setup = null;
+const $=id=>document.getElementById(id);
+const v=$('film');
+if(!setup){
+  $('help').textContent='这是审片页模板。用 film.py build 编码后，打开视频旁的 .review.html 文件。';
+}else{
+  const [first,end]=setup.span, fps=setup.fps;
+  let frame=first;
+  const bounded=f=>Math.max(first,Math.min(end-1,Math.round(f)));
+  v.src=setup.src;
+  v.controls=false;
+  v.loop=setup.loop;
+  $('range').textContent='F'+first+'–'+(end-1)+'   /   '+(end-first)+' 帧   /   '+fps.toFixed(3).replace(/\.?0+$/,'')+' fps';
+  $('layout').textContent=(setup.pair?'A  左侧     ·     B  右侧':'单版')+'　/　'+(setup.audio?'有声':'无声');
+  $('mute').hidden=!setup.audio;
+  for(const id of ['scrub','number']){$(id).min=first;$(id).max=end-1}
+  function show(n){
+    frame=bounded(n); $('scrub').value=frame;
+    if(document.activeElement!==$('number'))$('number').value=frame;
+    $('time').textContent='F'+frame+'   /   '+(frame/fps).toFixed(3)+' s';
+  }
+  function step(f){
+    v.pause();show(f);
+    $('number').value=frame;
+    v.currentTime=(frame-first+.25)/fps;
+  }
+  function update(){
+    $('loop').setAttribute('aria-pressed',v.loop);
+    $('mute').setAttribute('aria-pressed',v.muted);
+    $('play').textContent=v.paused?'播放':'暂停';
+    for(const i of [1,2,4])$('x'+i).setAttribute('aria-pressed',v.playbackRate===1/i);
+  }
+  function toggle(){if(v.paused)v.play().catch(()=>{$('help').textContent='请检查视频文件是否与审片页在同一目录。'});else v.pause()}
+  function tick(now,info){
+    if(!v.paused)show(first+Math.round(info.mediaTime*fps));
+    v.requestVideoFrameCallback(tick);
+  }
+  if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(tick);
+  else v.ontimeupdate=()=>{if(!v.paused)show(first+Math.floor(v.currentTime*fps))};
+  v.onended=()=>{show(end-1);update()};
+  v.onplay=update;v.onpause=update;
+  v.onerror=()=>{$('help').textContent='视频未载入。请把原 MP4 与审片页放在同一目录，并保留文件名。'};
+  v.onclick=toggle;$('play').onclick=toggle;
+  $('next').onclick=()=>step(frame+1);$('prev').onclick=()=>step(frame-1);
+  $('loop').onclick=()=>{v.loop=!v.loop;update()};
+  $('mute').onclick=()=>{v.muted=!v.muted;update()};
+  $('full').onclick=()=>{if(v.requestFullscreen)v.requestFullscreen();else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen()};
+  $('scrub').oninput=e=>step(+e.target.value);
+  $('go').onclick=()=>step(+$('number').value);
+  $('number').onkeydown=e=>{if(e.key==='Enter')step(+$('number').value)};
+  for(const i of [1,2,4])$('x'+i).onclick=()=>{v.playbackRate=1/i;update()};
+  addEventListener('keydown',e=>{
+    if(e.metaKey||e.ctrlKey||e.altKey||e.target.matches('input'))return;
+    if(e.code==='Space'){e.preventDefault();toggle()}
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(frame+(e.key==='ArrowLeft'?-1:1))}
+  });
+  show(first);update();
+}
+</script>
+</html>

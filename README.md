@@ -1,6 +1,6 @@
 # Lyric Motion Lab　歌词动效实验室
 
-[English](README.en.md)　 /　 [四个镜头的设计笔记](STUDIES.md)　 /　 [渲染与测试](BUILD.md)
+[English](README.en.md)　 /　 [从听校到成片](WORKSHOP.md)　 /　 [四个镜头的设计笔记](STUDIES.md)　 /　 [渲染与测试](BUILD.md)
 
 **右边的叉子晚动 7 帧，你会感觉桌子对面坐着一个人吗？**
 
@@ -26,6 +26,12 @@
 3. 点滑杆旁的重置按钮，回到 **7 帧**。从同一帧再看一次。左边已经动了，右边才跟上来。
 
 按 `1–4` 切换海报，空格播放或暂停，方向键逐帧查看。点倍速可切到半速和四分之一速。停在喜欢的一帧，点 **PNG** 就能存下 1080 × 1080 的画面。
+
+## 自己做一支
+
+[下载导演 Skill](https://github.com/panda2119651296-sketch/lyric-motion-lab/releases/download/v1.1.0/lyric-motion-director.zip)　·　[分阶段提示词](PROMPTS.md)　·　[双叉 A/B 离线审片页](https://github.com/panda2119651296-sketch/lyric-motion-lab/releases/download/v1.1.0/share-ab.review.html)
+
+跟着[中文制作课](WORKSHOP.md)，用 Blender 重做上面的七帧实验，得到可编辑工程、原速对照和逐帧记录。换自己的歌时，可在本地按波形逐词听校，用同一条时间轴做分镜、合入和验收。练习和命令行工具可独立使用。
 
 ## 四张海报
 

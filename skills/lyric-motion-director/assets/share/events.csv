@@ -1,0 +1,6 @@
+event_id,kind,sample,frame,cause,action
+E1,gesture,,24,先展示整体,两侧向外让开
+E2,hold,,84,距离最远,留一拍让观众辨认叉子
+E3,gesture,,117,主动靠近,左侧开始回程
+E4,ink,,124,同一时刻两版都换色,比较右侧相对节奏
+E5,hold,,228,动作落稳,检查缝隙和尾帧

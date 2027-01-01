@@ -1,6 +1,6 @@
 # Lyric Motion Lab
 
-[中文](README.md)　 /　 [Four studies](STUDIES.md)　 /　 [Build and test](BUILD.md)
+[中文](README.md)　 /　 [Hands-on workshop](WORKSHOP.en.md)　 /　 [Four studies](STUDIES.md)　 /　 [Build and test](BUILD.md)
 
 **If the second fork moves seven frames late, do you sense someone across the table?**
 
@@ -26,6 +26,12 @@ Open the downloaded HTML in a browser or open `index.html` from the repository. 
 3. Reset the slider to **7 frames** and replay from the same cue. This time the left fork moves first. The other answers a fraction of a second later.
 
 Press `1–4` to switch posters. Space toggles playback. Use the arrow keys to step through frames, or adjust a focused slider. Click the speed to cycle through 1×, ½× and ¼×. Save a still as a 1080 × 1080 PNG.
+
+## Make a shot of your own
+
+[Director skill ZIP](https://github.com/panda2119651296-sketch/lyric-motion-lab/releases/download/v1.1.0/lyric-motion-director.zip)　·　[Interactive A/B review](https://github.com/panda2119651296-sketch/lyric-motion-lab/releases/download/v1.1.0/share-ab.review.html)
+
+Follow the [hands-on production guide](WORKSHOP.en.md) to rebuild the seven-frame experiment in Blender. Use the timing tools with your own local WAV and SRT, check actual cue frames and assemble a cut from numbered images. The commands work independently of Codex.
 
 ## Four studies
 

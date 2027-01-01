@@ -1,0 +1,9 @@
+{
+  "title": "One Each / 一人一半",
+  "fps": "60",
+  "frames": 240,
+  "size": [1080, 1080],
+  "audio": null,
+  "exercise": "share-v1",
+  "note": "Silent teaching copy. All frame intervals are zero-based and end-exclusive."
+}

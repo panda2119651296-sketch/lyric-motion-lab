@@ -1,4 +1,8 @@
-# Only the eight web previews in media/ belong in Git.
+# Keep local takes, recordings, cue sheets and render caches out of the public project.
+__pycache__/
+*.py[cod]
+work/
+*.review.html
 node_modules/
 dist/
 out/
